@@ -18,6 +18,9 @@ def login_required(view):
         return view(*args, **kwargs)
     return wrapped
 
+def render_question_form(values=None):
+    return render_template("question_form.html", values=values or {})
+
 def roles_required(*allowed_roles):
     def decorator(view):
         @wraps(view)
@@ -124,14 +127,14 @@ def new_question():
         values = {key: request.form.get(key, "").strip() for key in fields}
         if any(not values[key] for key in fields):
             flash("Please complete every field.", "error")
-            return render_template("question_form.html", values=values)
+            return render_question_form(values)
         try:
             week = int(values["week"])
             if week < 1:
                 raise ValueError
         except ValueError:
             flash("Week must be a positive number.", "error")
-            return render_template("question_form.html", values=values)
+            return render_question_form(values)
         if values["correct"] not in ("a", "b", "c", "d"):
             abort(400)
         db = get_db()
@@ -143,7 +146,7 @@ def new_question():
         db.commit()
         flash("Question saved as draft.", "success")
         return redirect(url_for("my_questions"))
-    return render_template("question_form.html", values={})
+    return render_question_form()
 
 @app.route("/my-questions")
 @roles_required("ta")
