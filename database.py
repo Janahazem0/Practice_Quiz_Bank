@@ -59,60 +59,6 @@ def init_db():
     if "started_at" not in attempt_columns:
         db.execute("ALTER TABLE quiz_attempts ADD COLUMN started_at INTEGER")
 
-    # Remove accounts that were included as fixed demo credentials in older versions.
-    # Delete dependent rows first so SQLite foreign-key checks do not fail.
-    legacy_usernames = ("ta_demo", "instructor_demo", "student_demo",
-                        "hagar_rabea", "doaa_amin", "jana_hazem")
-    placeholders = ",".join("?" for _ in legacy_usernames)
-    legacy_users = db.execute(
-        f"SELECT id FROM users WHERE username IN ({placeholders})",
-        legacy_usernames
-    ).fetchall()
-    legacy_ids = [row["id"] for row in legacy_users]
-
-    if legacy_ids:
-        id_placeholders = ",".join("?" for _ in legacy_ids)
-        legacy_questions = db.execute(
-            f"SELECT id FROM questions WHERE author_id IN ({id_placeholders})",
-            legacy_ids
-        ).fetchall()
-        question_ids = [row["id"] for row in legacy_questions]
-
-        # Find attempts owned by old demo student accounts.
-        legacy_attempts = db.execute(
-            f"SELECT id FROM quiz_attempts WHERE student_id IN ({id_placeholders})",
-            legacy_ids
-        ).fetchall()
-        attempt_ids = [row["id"] for row in legacy_attempts]
-
-        # Remove join-table references before deleting attempts or questions.
-        if attempt_ids:
-            attempt_placeholders = ",".join("?" for _ in attempt_ids)
-            db.execute(
-                f"DELETE FROM quiz_attempt_questions WHERE attempt_id IN ({attempt_placeholders})",
-                attempt_ids
-            )
-        if question_ids:
-            q_placeholders = ",".join("?" for _ in question_ids)
-            db.execute(
-                f"DELETE FROM quiz_attempt_questions WHERE question_id IN ({q_placeholders})",
-                question_ids
-            )
-            db.execute(
-                f"DELETE FROM questions WHERE id IN ({q_placeholders})",
-                question_ids
-            )
-        if attempt_ids:
-            attempt_placeholders = ",".join("?" for _ in attempt_ids)
-            db.execute(
-                f"DELETE FROM quiz_attempts WHERE id IN ({attempt_placeholders})",
-                attempt_ids
-            )
-        db.execute(
-            f"DELETE FROM users WHERE id IN ({id_placeholders})",
-            legacy_ids
-        )
-
     db.commit()
     db.close()
 
