@@ -153,6 +153,20 @@ def my_questions():
     ).fetchall()
     return render_template("my_questions.html", questions=questions)
 
+@app.route("/questions/<int:qid>/delete-draft", methods=["POST"])
+@roles_required("ta")
+def delete_draft(qid):
+    db = get_db()
+    result = db.execute(
+        "DELETE FROM questions WHERE id=? AND author_id=? AND status='draft'",
+        (qid, session["user_id"]))
+    db.commit()
+    if result.rowcount:
+        flash("Draft deleted.", "success")
+    else:
+        flash("Only your own draft questions can be deleted.", "error")
+    return redirect(url_for("my_questions"))
+
 @app.route("/questions/<int:qid>/submit", methods=["POST"])
 @roles_required("ta")
 def submit_question(qid):
