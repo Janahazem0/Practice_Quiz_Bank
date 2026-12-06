@@ -4,6 +4,7 @@ from database import init_db, get_db
 from quiz_logic import choose_questions, calculate_score
 from werkzeug.security import generate_password_hash, check_password_hash
 import re
+import time
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = "replace-this-development-key"
@@ -227,8 +228,8 @@ def start_quiz():
             flash(f"There are only {len(selected)} published questions. You need at least 10.", "error")
             return render_template("start_quiz.html")
         cursor = db.execute(
-            "INSERT INTO quiz_attempts(student_id, course, week) VALUES (?, ?, ?)",
-            (session["user_id"], course, week))
+            "INSERT INTO quiz_attempts(student_id, course, week, started_at) VALUES (?, ?, ?, ?)",
+            (session["user_id"], course, week, int(time.time())))
         attempt_id = cursor.lastrowid
         db.executemany(
             "INSERT INTO quiz_attempt_questions(attempt_id, question_id) VALUES (?, ?)",
@@ -249,14 +250,19 @@ def take_quiz(attempt_id):
     questions = db.execute("""SELECT q.* FROM questions q
         JOIN quiz_attempt_questions aq ON aq.question_id=q.id
         WHERE aq.attempt_id=? ORDER BY aq.id""", (attempt_id,)).fetchall()
+    deadline = int(attempt["started_at"] or time.time()) + 15 * 60
+    remaining = deadline - int(time.time())
     if request.method == "POST":
+        expired = remaining <= 0 or request.form.get("time_expired") == "1"
         answers = []
         for q in questions:
             answer = request.form.get(str(q["id"]), "")
             if answer not in ("a", "b", "c", "d"):
-                flash("Please answer every question.", "error")
-                return render_template("take_quiz.html", questions=questions)
+                answer = ""
             answers.append((answer, attempt_id, q["id"]))
+        if not expired and any(not a[0] for a in answers):
+            flash("Please answer every question.", "error")
+            return render_template("take_quiz.html", questions=questions, remaining=remaining)
         db.executemany(
             "UPDATE quiz_attempt_questions SET answer=? WHERE attempt_id=? AND question_id=?", answers)
         correct = sum(1 for q, answer in zip(questions, answers) if q["correct"] == answer[0])
@@ -264,7 +270,7 @@ def take_quiz(attempt_id):
         db.execute("UPDATE quiz_attempts SET score=?, completed=1 WHERE id=?", (score, attempt_id))
         db.commit()
         return redirect(url_for("result", attempt_id=attempt_id))
-    return render_template("take_quiz.html", questions=questions)
+    return render_template("take_quiz.html", questions=questions, remaining=remaining)
 
 @app.route("/result/<int:attempt_id>")
 @roles_required("student")

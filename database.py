@@ -40,6 +40,7 @@ def init_db():
         week INTEGER NOT NULL,
         score INTEGER DEFAULT 0,
         completed INTEGER DEFAULT 0,
+        started_at INTEGER,
         FOREIGN KEY(student_id) REFERENCES users(id)
     );
     CREATE TABLE IF NOT EXISTS quiz_attempt_questions (
@@ -52,6 +53,11 @@ def init_db():
         FOREIGN KEY(question_id) REFERENCES questions(id)
     );
     """)
+
+    # Add timer timestamp to databases created by earlier versions.
+    attempt_columns = {row["name"] for row in db.execute("PRAGMA table_info(quiz_attempts)")}
+    if "started_at" not in attempt_columns:
+        db.execute("ALTER TABLE quiz_attempts ADD COLUMN started_at INTEGER")
 
     # Remove accounts that were included as fixed demo credentials in older versions.
     # Delete dependent rows first so SQLite foreign-key checks do not fail.
