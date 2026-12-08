@@ -7,7 +7,7 @@ The repository contains `render.yaml`, which configures a Docker web service, ge
 
 1. Sign in to the team's Render account.
 2. Choose **New + → Blueprint** and connect this repository.
-3. Select the `chore/evaluation-readiness` branch until the changes are merged.
+3. Select the `main` branch; the evaluation-readiness changes have been merged.
 4. Review the service and persistent disk, then create/deploy the Blueprint.
 5. Wait for the service to become Live and copy the generated public URL.
 6. Test signup/login, TA question creation/submission, instructor review/publishing, student quiz generation/submission, results and history.
