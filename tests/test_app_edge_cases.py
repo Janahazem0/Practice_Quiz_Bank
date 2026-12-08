@@ -252,3 +252,27 @@ def test_database_enforces_foreign_keys(tmp_path, monkeypatch):
             VALUES ('Networks', 1, 'Q?', 'A', 'B', 'C', 'D', 'a', 'Why', 'draft', 999)"""
         )
     db.close()
+
+
+
+def test_project_owner_can_create_staff_accounts_with_cli(client):
+    runner = app_module.app.test_cli_runner()
+    result = runner.invoke(
+        args=["create-staff", "--role", "ta"],
+        input="new_ta\nsecurepass123\nsecurepass123\n",
+    )
+    assert result.exit_code == 0
+    assert "TA account created successfully" in result.output
+    db = database.get_db()
+    user = db.execute(
+        "SELECT role, password FROM users WHERE username='new_ta'"
+    ).fetchone()
+    db.close()
+    assert user["role"] == "ta"
+    assert user["password"] != "securepass123"
+
+
+def test_staff_cli_rejects_student_role(client):
+    runner = app_module.app.test_cli_runner()
+    result = runner.invoke(args=["create-staff", "--role", "student"])
+    assert result.exit_code != 0
