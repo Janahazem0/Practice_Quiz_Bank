@@ -1,5 +1,8 @@
 from functools import wraps
+import os
 from flask import Flask, render_template, request, redirect, url_for, session, flash, abort
+import click
+import sqlite3
 from database import init_db, get_db
 from quiz_logic import choose_questions, calculate_score
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -7,8 +10,66 @@ import re
 import time
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = "replace-this-development-key"
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-only-change-me-before-deployment")
 init_db()
+
+
+@app.cli.command("create-staff")
+@click.option("--role", type=click.Choice(["ta", "instructor"]), required=True,
+              help="Staff role to create.")
+def create_staff(role):
+    """Create a TA or instructor account from the trusted project-owner environment."""
+    username = click.prompt("Username").strip()
+    if not re.fullmatch(r"[A-Za-z0-9_]{3,24}", username):
+        raise click.ClickException(
+            "Username must be 3-24 characters and contain only letters, numbers or underscores."
+        )
+    password = click.prompt("Password", hide_input=True, confirmation_prompt=True)
+    if len(password) < 6:
+        raise click.ClickException("Password must be at least 6 characters.")
+    db = get_db()
+    try:
+        db.execute(
+            "INSERT INTO users(username, password, role) VALUES (?, ?, ?)",
+            (username, generate_password_hash(password), role),
+        )
+        db.commit()
+    except sqlite3.IntegrityError:
+        db.rollback()
+        raise click.ClickException("That username already exists.")
+    finally:
+        db.close()
+    click.echo(f"{role.title()} account created successfully.")
+
+
+@app.cli.command("create-admin")
+def create_admin():
+    """Create the first administrator from the trusted project-owner environment."""
+    db = get_db()
+    try:
+        existing = db.execute("SELECT 1 FROM users WHERE role='admin' LIMIT 1").fetchone()
+        if existing:
+            raise click.ClickException("An admin account already exists.")
+        username = click.prompt("Admin username").strip()
+        if not re.fullmatch(r"[A-Za-z0-9_]{3,24}", username):
+            raise click.ClickException(
+                "Username must be 3-24 characters and contain only letters, numbers or underscores."
+            )
+        password = click.prompt("Admin password", hide_input=True, confirmation_prompt=True)
+        if len(password) < 8:
+            raise click.ClickException("Admin password must be at least 8 characters.")
+        db.execute(
+            "INSERT INTO users(username, password, role) VALUES (?, ?, 'admin')",
+            (username, generate_password_hash(password),),
+        )
+        db.commit()
+    except sqlite3.IntegrityError:
+        db.rollback()
+        raise click.ClickException("That username already exists.")
+    finally:
+        db.close()
+    click.echo("Admin account created successfully.")
+
 
 def login_required(view):
     @wraps(view)
@@ -26,7 +87,19 @@ def roles_required(*allowed_roles):
         @wraps(view)
         @login_required
         def wrapped(*args, **kwargs):
-            if session.get("role") not in allowed_roles:
+            # Always read the current role from the database so a demoted user
+            # cannot keep staff access through an old session cookie.
+            db = get_db()
+            user = db.execute(
+                "SELECT username, role FROM users WHERE id=?", (session["user_id"],)
+            ).fetchone()
+            db.close()
+            if not user:
+                session.clear()
+                return redirect(url_for("login"))
+            session["username"] = user["username"]
+            session["role"] = user["role"]
+            if user["role"] not in allowed_roles:
                 abort(403)
             return view(*args, **kwargs)
         return wrapped
@@ -73,11 +146,9 @@ def signup():
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
         confirm_password = request.form.get("confirm_password", "")
-        role = request.form.get("role", "").strip()
-
-        if role not in ("ta", "instructor", "student"):
-            flash("Please select a valid account role.", "error")
-            return render_template("signup.html", username=username, selected_role=role)
+        # Public self-registration must never grant staff privileges.
+        # TA and instructor accounts are provisioned by the project owner.
+        role = "student"
 
         if not re.fullmatch(r"[A-Za-z0-9_]{3,24}", username):
             flash("Username must be 3–24 characters and contain only letters, numbers or underscores.", "error")
@@ -118,6 +189,45 @@ def logout():
 @login_required
 def dashboard():
     return render_template("dashboard.html")
+
+
+@app.route("/admin/users", methods=["GET", "POST"])
+@roles_required("admin")
+def manage_users():
+    db = get_db()
+    if request.method == "POST":
+        try:
+            target_id = int(request.form.get("user_id", ""))
+        except (TypeError, ValueError):
+            db.close()
+            abort(400)
+        new_role = request.form.get("role", "")
+        if new_role not in ("student", "ta", "instructor"):
+            db.close()
+            abort(400)
+        if target_id == session["user_id"]:
+            flash("You cannot change your own admin role.", "error")
+        else:
+            target = db.execute(
+                "SELECT id, username, role FROM users WHERE id=?", (target_id,)
+            ).fetchone()
+            if not target:
+                db.close()
+                abort(404)
+            if target["role"] == "admin":
+                flash("Admin accounts cannot be changed from this page.", "error")
+            else:
+                db.execute("UPDATE users SET role=? WHERE id=?", (new_role, target_id))
+                db.commit()
+                flash(f"{target['username']}'s role updated to {new_role.title()}.", "success")
+        db.close()
+        return redirect(url_for("manage_users"))
+    users = db.execute(
+        "SELECT id, username, role FROM users ORDER BY username COLLATE NOCASE"
+    ).fetchall()
+    db.close()
+    return render_template("manage_users.html", users=users)
+
 
 @app.route("/questions/new", methods=["GET", "POST"])
 @roles_required("ta")
@@ -320,4 +430,4 @@ def not_found(_error):
     return render_template("error.html", message="The requested page or quiz was not found."), 404
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False)

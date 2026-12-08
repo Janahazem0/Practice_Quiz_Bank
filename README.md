@@ -1,61 +1,71 @@
-# Practice Quiz Bank – ECU Edition
+# Practice Question Bank
 
-A coursework prototype for the Egyptian Chinese University (ECU), using the university logo and a visual identity inspired by the supplied ECU logo (red, grey and white).
+A Flask and SQLite web application that lets teaching assistants create multiple-choice questions, instructors review and publish them, and students practise using generated quizzes.
 
-Built with **HTML, CSS, JavaScript, Python Flask and SQLite**.
+## MVP features
 
-## Run on Windows
-Open this extracted folder in VS Code. The file `app.py` must be visible directly in the Explorer. Then run these commands in the VS Code terminal:
+1. **Question management:** TAs create MCQs with four options, one correct answer, an explanation, and course/week metadata. New questions are saved as drafts and can be submitted for review.
+2. **Review and publishing:** Instructors review pending questions, approve or reject them, and publish approved questions.
+3. **Quiz generation and taking:** Students select a course and week. The application selects 10 random published questions for that selection, records answers, and supports a timed attempt.
+4. **Results and history:** The application calculates a percentage score, displays answers and explanations, and lists completed quiz attempts.
 
-```powershell
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python app.py
+## Technology
+
+- Python
+- Flask
+- SQLite
+- HTML templates, CSS, and JavaScript
+- pytest
+
+## Run locally
+
+1. Create and activate a virtual environment.
+2. Install dependencies:
+
+   ```bash
+   python -m pip install -r requirements.txt
+   ```
+
+3. Start the application:
+
+   ```bash
+   python app.py
+   ```
+
+4. Open `http://127.0.0.1:5000` in your browser.
+
+The application initializes the SQLite database when it starts. For production, configure a strong secret key through an environment variable and run behind a production WSGI server; do not use Flask's development server.
+
+## Run tests
+
+```bash
+python -m pytest -q
 ```
-
-Open `http://127.0.0.1:5000`.
-
-If PowerShell blocks virtual-environment activation, run without activating it:
-
-```powershell
-.\venv\Scripts\python.exe -m pip install -r requirements.txt
-.\venv\Scripts\python.exe app.py
-```
-
-## Account registration
-- New users register from the **Create account** link on the login page.
-- Every self-registered account is automatically assigned the **Student** role.
-- TA and Instructor roles are reserved for authorized staff and must be assigned by an administrator directly in the database.
-- Usernames must be 3–24 letters/numbers/underscores; passwords must be at least 6 characters and are stored as password hashes.
-
-## Demo workflow
-1. Log in as the TA and create questions for the same course and week.
-2. Submit each question for review.
-3. Log in as the instructor, review and approve questions.
-4. Publish the approved questions.
-5. Log in as the student and start a quiz for that course/week. At least 10 published questions are required.
-6. Answer all questions, submit, and review the score, explanations and history.
 
 ## Project structure
-- `app.py`: Flask routes and application workflow (backend).
-- `database.py`: SQLite schema and connection.
-- `quiz_logic.py`: random question selection and score calculation.
-- `templates/`: all HTML pages.
-- `static/css/`: styling, including ECU-inspired colors and responsive layout.
-- `static/js/`: browser-side JavaScript.
-- `static/images/ecu-logo.png`: supplied ECU logo.
-- `tests/`: automated unit tests.
-- `features/`: Gherkin acceptance scenarios.
-- `.github/workflows/`: GitHub Actions CI workflow.
-- `docs/project/`: project documentation.
 
-## Tests
-After installing requirements, run:
+- `app.py` — Flask routes, authentication, role checks, and application workflows.
+- `database.py` — SQLite connection and schema initialization.
+- `quiz_logic.py` — random question selection and score calculation.
+- `templates/` — HTML pages.
+- `static/` — CSS, JavaScript, and image assets.
+- `tests/` — automated tests.
+- `features/` — Gherkin behaviour scenarios.
+- `docs/project/` — project planning and engineering documentation.
 
-```powershell
-pytest
-```
+## Important project rules
 
-## Important coursework notes
-This is a learning prototype, not production-ready software. The app hashes passwords for newly registered accounts and  This is still a coursework prototype: do not deploy it publicly with real accounts or personal data. Before public deployment, add CSRF protection, administrator-controlled staff registration, stronger validation, integration tests and security review. The Gherkin scenarios are documented but require step definitions and a BDD runner to execute automatically.
+- Public self-registration creates student accounts only. TA and instructor accounts must be provisioned by the project owner; users cannot grant themselves staff privileges.
+- The project owner can create staff accounts securely from the application environment with `flask --app app create-staff --role ta` or `flask --app app create-staff --role instructor`. The command prompts for a username and a password (entered without echo) and stores a password hash. Run it against the same database used by the deployed application.
+- The project owner creates the first administrator from the trusted application environment with `flask --app app create-admin`. This command is allowed only while no admin account exists, requires a username and a password of at least 8 characters, and stores a password hash. Run it against the same database used by the deployed application.
+- Admins sign in through the normal login page and use **Manage users** on their dashboard to assign Student, TA, or Instructor roles. Admin accounts cannot be changed from that page, and public registration always creates Student accounts.
+- Only TAs create and submit questions.
+- Only instructors review and publish questions.
+- Students can take quizzes only from published questions.
+- A quiz requires at least 10 published questions for the selected course and week.
+- Each generated quiz contains 10 unique randomly selected questions.
+- The application records the submitted attempt and calculates the score as a percentage.
+
+## Project quality and evaluation
+
+See `docs/project/`, `features/core_rules.feature`, and `.github/workflows/ci.yml` for the current project documentation, behaviour scenarios, and CI configuration. Check the instructor's evaluation checklist before claiming that a requirement has passed.
