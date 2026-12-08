@@ -326,7 +326,7 @@ def test_admin_cannot_change_own_role_or_another_admin(client):
     assert response.status_code == 302
 
     db = database.get_db()
-    roles = db.execute("SELECT role FROM users WHERE id IN (?, ?)", (admin_id, other_admin_id)).fetchall()
+    roles = db.execute("SELECT role FROM users WHERE id IN (?, ?) ORDER BY id", (admin_id, other_admin_id)).fetchall()
     db.close()
     assert [row["role"] for row in roles] == ["admin", "admin"]
 
