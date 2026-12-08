@@ -20,3 +20,18 @@ jobs:
         run: ruff check --select F app.py database.py quiz_logic.py tests
       - name: Run unit and Gherkin acceptance tests with core logic coverage
         run: pytest -q --cov=quiz_logic --cov-report=term-missing --cov-fail-under=90
+      - name: Build Docker image
+        run: docker build -t practice-question-bank .
+      - name: Smoke-test Docker container
+        run: |
+          docker run -d --name pqb-smoke -p 8000:8000 -e SECRET_KEY=ci-test-secret -e DATABASE_PATH=/tmp/quiz_bank.db practice-question-bank
+          for attempt in $(seq 1 20); do
+            if curl --fail http://127.0.0.1:8000/login; then
+              docker rm -f pqb-smoke
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs pqb-smoke
+          docker rm -f pqb-smoke
+          exit 1
