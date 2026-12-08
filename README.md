@@ -55,6 +55,7 @@ python -m pytest -q
 
 ## Important project rules
 
+- Public self-registration creates student accounts only. TA and instructor accounts must be provisioned by the project owner; users cannot grant themselves staff privileges.
 - Only TAs create and submit questions.
 - Only instructors review and publish questions.
 - Students can take quizzes only from published questions.
