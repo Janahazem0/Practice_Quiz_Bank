@@ -56,6 +56,7 @@ python -m pytest -q
 ## Important project rules
 
 - Public self-registration creates student accounts only. TA and instructor accounts must be provisioned by the project owner; users cannot grant themselves staff privileges.
+- The project owner can create staff accounts securely from the application environment with `flask --app app create-staff --role ta` or `flask --app app create-staff --role instructor`. The command prompts for a username and a password (entered without echo) and stores a password hash. Run it against the same database used by the deployed application.
 - Only TAs create and submit questions.
 - Only instructors review and publish questions.
 - Students can take quizzes only from published questions.
