@@ -3,11 +3,11 @@ Feature: Core practice quiz rules
   Scenario: Select 10 published questions only
     Given a bank with 10 published questions and 2 draft questions
     When I generate a quiz of 10 questions
-    Then the quiz contains ten questions
+    Then the quiz contains 10 questions
     And every selected question is published
 
   Scenario: Generated quiz contains no duplicates
-    Given a bank with fifteen published questions
+    Given a bank with 15 published questions
     When I generate a quiz of 10 questions
     Then the quiz contains ten questions
     And every selected question is unique
@@ -15,7 +15,7 @@ Feature: Core practice quiz rules
   Scenario: Insufficient questions do not create a full quiz
     Given a bank with 4 published questions
     When I generate a quiz of 10 questions
-    Then the quiz contains four questions
+    Then the quiz contains 4 questions
 
   Scenario: Calculate a percentage score
     Given 7 correct answers out of 10
