@@ -87,7 +87,19 @@ def roles_required(*allowed_roles):
         @wraps(view)
         @login_required
         def wrapped(*args, **kwargs):
-            if session.get("role") not in allowed_roles:
+            # Always read the current role from the database so a demoted user
+            # cannot keep staff access through an old session cookie.
+            db = get_db()
+            user = db.execute(
+                "SELECT username, role FROM users WHERE id=?", (session["user_id"],)
+            ).fetchone()
+            db.close()
+            if not user:
+                session.clear()
+                return redirect(url_for("login"))
+            session["username"] = user["username"]
+            session["role"] = user["role"]
+            if user["role"] not in allowed_roles:
                 abort(403)
             return view(*args, **kwargs)
         return wrapped
