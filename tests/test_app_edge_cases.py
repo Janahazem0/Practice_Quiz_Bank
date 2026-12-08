@@ -62,6 +62,21 @@ def test_signup_rejects_invalid_role(client):
     assert b"valid account role" in response.data
 
 
+def test_public_signup_cannot_grant_ta_or_instructor_role(client):
+    for requested_role in ("ta", "instructor"):
+        response = client.post("/signup", data={
+            "username": f"user_{requested_role}", "password": "password123",
+            "confirm_password": "password123", "role": requested_role,
+        })
+        assert response.status_code == 302
+        db = database.get_db()
+        user = db.execute(
+            "SELECT role FROM users WHERE username=?", (f"user_{requested_role}",)
+        ).fetchone()
+        db.close()
+        assert user["role"] == "student"
+
+
 def test_signup_rejects_invalid_username(client):
     response = client.post("/signup", data={
         "username": "x!", "password": "password123",
