@@ -6,8 +6,8 @@ Use this checklist as a live evidence tracker. Mark Done only after checking the
 - [ ] Public deployed application URL opens without local-machine setup.
 - [ ] All four MVP epics work end-to-end using the deployed app.
 - [ ] The key project rule is demonstrated.
-- [x] CI is green on the latest evaluation-readiness commit (lint, tests, full-project coverage threshold, Docker build and smoke test).
-- [x] Full-project coverage is at least 80% across app.py, database.py and quiz_logic.py (enforced by CI).
+- [ ] CI is green on the latest `main` commit (the latest merged commit still needs a fresh GitHub Actions run).
+- [ ] Full-project coverage is at least 80% across app.py, database.py and quiz_logic.py (the CI gate enforces this; confirm it on the latest `main` run).
 - [ ] At least five Gherkin scenarios execute and pass.
 - [ ] Release tag v1.0 exists and points to the evaluated commit.
 - [ ] README and docs/ai-log.md are present and accurate.
@@ -37,5 +37,5 @@ Complete only the first section before the team's turn: group, team number, proj
 - Pull request: https://github.com/Janahazem0/Practice_Quiz_Bank/pull/1
 - Jira board: TO COMPLETE
 - Public app URL: TO COMPLETE
-- CI run (green): https://github.com/Janahazem0/Practice_Quiz_Bank/actions/runs/48169938701
+- Previous successful CI run (not the latest merged commit): https://github.com/Janahazem0/Practice_Quiz_Bank/actions/runs/48169938701
 - v1.0 release: TO COMPLETE
