@@ -53,13 +53,18 @@ def test_guest_is_redirected_from_dashboard(client):
     assert response.headers["Location"].endswith("/login")
 
 
-def test_signup_rejects_invalid_role(client):
+def test_public_signup_ignores_untrusted_role_field(client):
     response = client.post("/signup", data={
         "username": "new_user", "password": "password123",
         "confirm_password": "password123", "role": "admin",
     })
-    assert response.status_code == 200
-    assert b"valid account role" in response.data
+    assert response.status_code == 302
+    db = database.get_db()
+    user = db.execute(
+        "SELECT role FROM users WHERE username='new_user'"
+    ).fetchone()
+    db.close()
+    assert user["role"] == "student"
 
 
 def test_public_signup_cannot_grant_ta_or_instructor_role(client):
