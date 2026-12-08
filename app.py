@@ -74,11 +74,9 @@ def signup():
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
         confirm_password = request.form.get("confirm_password", "")
-        role = request.form.get("role", "").strip()
-
-        if role not in ("ta", "instructor", "student"):
-            flash("Please select a valid account role.", "error")
-            return render_template("signup.html", username=username, selected_role=role)
+        # Public self-registration must never grant staff privileges.
+        # TA and instructor accounts are provisioned by the project owner.
+        role = "student"
 
         if not re.fullmatch(r"[A-Za-z0-9_]{3,24}", username):
             flash("Username must be 3–24 characters and contain only letters, numbers or underscores.", "error")
