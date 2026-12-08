@@ -41,6 +41,36 @@ def create_staff(role):
         db.close()
     click.echo(f"{role.title()} account created successfully.")
 
+
+@app.cli.command("create-admin")
+def create_admin():
+    """Create the first administrator from the trusted project-owner environment."""
+    db = get_db()
+    try:
+        existing = db.execute("SELECT 1 FROM users WHERE role='admin' LIMIT 1").fetchone()
+        if existing:
+            raise click.ClickException("An admin account already exists.")
+        username = click.prompt("Admin username").strip()
+        if not re.fullmatch(r"[A-Za-z0-9_]{3,24}", username):
+            raise click.ClickException(
+                "Username must be 3-24 characters and contain only letters, numbers or underscores."
+            )
+        password = click.prompt("Admin password", hide_input=True, confirmation_prompt=True)
+        if len(password) < 8:
+            raise click.ClickException("Admin password must be at least 8 characters.")
+        db.execute(
+            "INSERT INTO users(username, password, role) VALUES (?, ?, 'admin')",
+            (username, generate_password_hash(password),),
+        )
+        db.commit()
+    except sqlite3.IntegrityError:
+        db.rollback()
+        raise click.ClickException("That username already exists.")
+    finally:
+        db.close()
+    click.echo("Admin account created successfully.")
+
+
 def login_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
@@ -147,6 +177,45 @@ def logout():
 @login_required
 def dashboard():
     return render_template("dashboard.html")
+
+
+@app.route("/admin/users", methods=["GET", "POST"])
+@roles_required("admin")
+def manage_users():
+    db = get_db()
+    if request.method == "POST":
+        try:
+            target_id = int(request.form.get("user_id", ""))
+        except (TypeError, ValueError):
+            db.close()
+            abort(400)
+        new_role = request.form.get("role", "")
+        if new_role not in ("student", "ta", "instructor"):
+            db.close()
+            abort(400)
+        if target_id == session["user_id"]:
+            flash("You cannot change your own admin role.", "error")
+        else:
+            target = db.execute(
+                "SELECT id, username, role FROM users WHERE id=?", (target_id,)
+            ).fetchone()
+            if not target:
+                db.close()
+                abort(404)
+            if target["role"] == "admin":
+                flash("Admin accounts cannot be changed from this page.", "error")
+            else:
+                db.execute("UPDATE users SET role=? WHERE id=?", (new_role, target_id))
+                db.commit()
+                flash(f"{target['username']}'s role updated to {new_role.title()}.", "success")
+        db.close()
+        return redirect(url_for("manage_users"))
+    users = db.execute(
+        "SELECT id, username, role FROM users ORDER BY username COLLATE NOCASE"
+    ).fetchall()
+    db.close()
+    return render_template("manage_users.html", users=users)
+
 
 @app.route("/questions/new", methods=["GET", "POST"])
 @roles_required("ta")
