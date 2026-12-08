@@ -4,9 +4,9 @@ A Flask and SQLite web application that lets teaching assistants create multiple
 
 ## MVP features
 
-1. **Question management:** TAs create MCQs with four options, one correct answer, an explanation, and course/week metadata. New questions are saved as drafts and can be submitted for review.
+1. **Question management:** TAs create MCQs with four options, one correct answer, an explanation, and course/week metadata. New questions are saved as drafts and can be submitted for review. TAs can edit their rejected questions and resubmit them.
 2. **Review and publishing:** Instructors review pending questions, approve or reject them, and publish approved questions.
-3. **Quiz generation and taking:** Students select a course and week. The application selects 10 random published questions for that selection, records answers, and supports a timed attempt.
+3. **Quiz generation and taking:** Students select a course and week. The application selects 10 random published questions for that selection, displays a 15-minute countdown, automatically submits when time expires, and asks for confirmation before manual submission.
 4. **Results and history:** The application calculates a percentage score, displays answers and explanations, and lists completed quiz attempts.
 
 ## Technology
