@@ -276,3 +276,81 @@ def test_staff_cli_rejects_student_role(client):
     runner = app_module.app.test_cli_runner()
     result = runner.invoke(args=["create-staff", "--role", "student"])
     assert result.exit_code != 0
+
+
+def test_only_admin_can_open_user_management(client):
+    login(client, "student_one", "student")
+    assert client.get("/admin/users").status_code == 403
+
+
+def test_admin_can_assign_ta_and_instructor_roles(client):
+    admin_id = make_user("admin_one", "admin")
+    student_id = make_user("new_student", "student")
+    with client.session_transaction() as session:
+        session.update(user_id=admin_id, username="admin_one", role="admin")
+
+    response = client.get("/admin/users")
+    assert response.status_code == 200
+    assert b"Manage users" in response.data
+
+    response = client.post("/admin/users", data={
+        "user_id": str(student_id), "role": "ta",
+    })
+    assert response.status_code == 302
+    db = database.get_db()
+    assert db.execute("SELECT role FROM users WHERE id=?", (student_id,)).fetchone()["role"] == "ta"
+    db.close()
+
+    response = client.post("/admin/users", data={
+        "user_id": str(student_id), "role": "instructor",
+    })
+    assert response.status_code == 302
+    db = database.get_db()
+    assert db.execute("SELECT role FROM users WHERE id=?", (student_id,)).fetchone()["role"] == "instructor"
+    db.close()
+
+
+def test_admin_cannot_change_own_role_or_another_admin(client):
+    admin_id = make_user("admin_one", "admin")
+    other_admin_id = make_user("admin_two", "admin")
+    with client.session_transaction() as session:
+        session.update(user_id=admin_id, username="admin_one", role="admin")
+
+    response = client.post("/admin/users", data={
+        "user_id": str(admin_id), "role": "student",
+    })
+    assert response.status_code == 302
+    response = client.post("/admin/users", data={
+        "user_id": str(other_admin_id), "role": "ta",
+    })
+    assert response.status_code == 302
+
+    db = database.get_db()
+    roles = db.execute("SELECT role FROM users WHERE id IN (?, ?)", (admin_id, other_admin_id)).fetchall()
+    db.close()
+    assert [row["role"] for row in roles] == ["admin", "admin"]
+
+
+def test_create_admin_cli_creates_only_first_admin(client):
+    runner = app_module.app.test_cli_runner()
+    result = runner.invoke(
+        args=["create-admin"],
+        input="site_admin\nstrongpass123\nstrongpass123\n",
+    )
+    assert result.exit_code == 0
+    assert "Admin account created successfully" in result.output
+
+    db = database.get_db()
+    admin = db.execute(
+        "SELECT role, password FROM users WHERE username='site_admin'"
+    ).fetchone()
+    db.close()
+    assert admin["role"] == "admin"
+    assert admin["password"] != "strongpass123"
+
+    second = runner.invoke(
+        args=["create-admin"],
+        input="second_admin\nstrongpass123\nstrongpass123\n",
+    )
+    assert second.exit_code != 0
+    assert "already exists" in second.output
