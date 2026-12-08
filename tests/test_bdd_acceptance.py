@@ -1,7 +1,13 @@
+import pytest
 from pytest_bdd import scenarios, given, when, then, parsers
 from quiz_logic import calculate_score, choose_questions
 
 scenarios("../features/core_rules.feature")
+
+
+@pytest.fixture
+def bdd_state():
+    return {}
 
 
 @given("a bank with ten published questions and two draft questions", target_fixture="bank")
