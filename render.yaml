@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: practice-question-bank
+    runtime: docker
+    healthCheckPath: /login
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_PATH
+        value: /var/data/quiz_bank.db
+    disk:
+      name: pqb-data
+      mountPath: /var/data
+      sizeGB: 1

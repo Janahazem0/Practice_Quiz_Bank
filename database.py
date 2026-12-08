@@ -1,12 +1,15 @@
+import os
 import sqlite3
 from pathlib import Path
 
-DB_PATH = Path(__file__).with_name("quiz_bank.db")
+DB_PATH = Path(os.environ.get("DATABASE_PATH", Path(__file__).with_name("quiz_bank.db")))
 
 
 def get_db():
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(DB_PATH)
     connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
     return connection
 
 

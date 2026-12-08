@@ -1,4 +1,5 @@
 from functools import wraps
+import os
 from flask import Flask, render_template, request, redirect, url_for, session, flash, abort
 from database import init_db, get_db
 from quiz_logic import choose_questions, calculate_score
@@ -7,7 +8,7 @@ import re
 import time
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = "replace-this-development-key"
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-only-change-me-before-deployment")
 init_db()
 
 def login_required(view):
@@ -73,11 +74,9 @@ def signup():
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
         confirm_password = request.form.get("confirm_password", "")
-        role = request.form.get("role", "").strip()
-
-        if role not in ("ta", "instructor", "student"):
-            flash("Please select a valid account role.", "error")
-            return render_template("signup.html", username=username, selected_role=role)
+        # Public self-registration must never grant staff privileges.
+        # TA and instructor accounts are provisioned by the project owner.
+        role = "student"
 
         if not re.fullmatch(r"[A-Za-z0-9_]{3,24}", username):
             flash("Username must be 3–24 characters and contain only letters, numbers or underscores.", "error")
@@ -320,4 +319,4 @@ def not_found(_error):
     return render_template("error.html", message="The requested page or quiz was not found."), 404
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False)
