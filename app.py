@@ -1,6 +1,8 @@
 from functools import wraps
 import os
 from flask import Flask, render_template, request, redirect, url_for, session, flash, abort
+import click
+import sqlite3
 from database import init_db, get_db
 from quiz_logic import choose_questions, calculate_score
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -10,6 +12,34 @@ import time
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-only-change-me-before-deployment")
 init_db()
+
+
+@app.cli.command("create-staff")
+@click.option("--role", type=click.Choice(["ta", "instructor"]), required=True,
+              help="Staff role to create.")
+def create_staff(role):
+    """Create a TA or instructor account from the trusted project-owner environment."""
+    username = click.prompt("Username").strip()
+    if not re.fullmatch(r"[A-Za-z0-9_]{3,24}", username):
+        raise click.ClickException(
+            "Username must be 3-24 characters and contain only letters, numbers or underscores."
+        )
+    password = click.prompt("Password", hide_input=True, confirmation_prompt=True)
+    if len(password) < 6:
+        raise click.ClickException("Password must be at least 6 characters.")
+    db = get_db()
+    try:
+        db.execute(
+            "INSERT INTO users(username, password, role) VALUES (?, ?, ?)",
+            (username, generate_password_hash(password), role),
+        )
+        db.commit()
+    except sqlite3.IntegrityError:
+        db.rollback()
+        raise click.ClickException("That username already exists.")
+    finally:
+        db.close()
+    click.echo(f"{role.title()} account created successfully.")
 
 def login_required(view):
     @wraps(view)
