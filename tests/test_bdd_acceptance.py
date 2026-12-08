@@ -10,20 +10,15 @@ def bdd_state():
     return {}
 
 
-@given("a bank with ten published questions and two draft questions", target_fixture="bank")
-def ten_published_two_drafts():
-    return ([{"id": i, "status": "published"} for i in range(10)]
-            + [{"id": 10 + i, "status": "draft"} for i in range(2)])
+@given(parsers.parse("a bank with {published:d} published questions and {draft:d} draft questions"), target_fixture="bank")
+def published_and_draft_questions(published, draft):
+    return ([{"id": i, "status": "published"} for i in range(published)]
+            + [{"id": published + i, "status": "draft"} for i in range(draft)])
 
 
-@given("a bank with fifteen published questions", target_fixture="bank")
-def fifteen_published():
-    return [{"id": i, "status": "published"} for i in range(15)]
-
-
-@given("a bank with four published questions", target_fixture="bank")
-def four_published():
-    return [{"id": i, "status": "published"} for i in range(4)]
+@given(parsers.parse("a bank with {count:d} published questions"), target_fixture="bank")
+def published_questions(count):
+    return [{"id": i, "status": "published"} for i in range(count)]
 
 
 @when(parsers.parse("I generate a quiz of {count:d} questions"))
