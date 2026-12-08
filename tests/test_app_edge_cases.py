@@ -354,3 +354,19 @@ def test_create_admin_cli_creates_only_first_admin(client):
     )
     assert second.exit_code != 0
     assert "already exists" in second.output
+
+
+def test_role_change_takes_effect_for_existing_session(client):
+    ta_id = make_user("ta_demoted", "ta")
+    with client.session_transaction() as session:
+        session.update(user_id=ta_id, username="ta_demoted", role="ta")
+
+    db = database.get_db()
+    db.execute("UPDATE users SET role='student' WHERE id=?", (ta_id,))
+    db.commit()
+    db.close()
+
+    response = client.get("/my-questions")
+    assert response.status_code == 403
+    with client.session_transaction() as session:
+        assert session["role"] == "student"
