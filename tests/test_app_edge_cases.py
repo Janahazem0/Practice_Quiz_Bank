@@ -370,3 +370,91 @@ def test_role_change_takes_effect_for_existing_session(client):
     assert response.status_code == 403
     with client.session_transaction() as session:
         assert session["role"] == "student"
+<<<<<<< HEAD
+=======
+
+
+def test_ta_can_edit_and_resubmit_own_rejected_question(client):
+    ta_id = make_user("ta_editor", "ta")
+    db = database.get_db()
+    cursor = db.execute(
+        """INSERT INTO questions
+        (course, week, question, a, b, c, d, correct, explanation, status, author_id)
+        VALUES ('Networks', 1, 'Old question?', 'A', 'B', 'C', 'D', 'a', 'Old explanation', 'rejected', ?)""",
+        (ta_id,),
+    )
+    db.commit()
+    question_id = cursor.lastrowid
+    db.close()
+    with client.session_transaction() as session:
+        session.update(user_id=ta_id, username="ta_editor", role="ta")
+
+    page = client.get(f"/questions/{question_id}/edit-rejected")
+    assert page.status_code == 200
+    response = client.post(f"/questions/{question_id}/edit-rejected", data=question_form(
+        question="Updated question?", explanation="Updated explanation",
+    ))
+    assert response.status_code == 302
+    db = database.get_db()
+    question = db.execute(
+        "SELECT question, explanation, status FROM questions WHERE id=?", (question_id,)
+    ).fetchone()
+    db.close()
+    assert question["question"] == "Updated question?"
+    assert question["explanation"] == "Updated explanation"
+    assert question["status"] == "pending"
+
+
+def test_ta_cannot_edit_another_authors_rejected_question(client):
+    owner_id = make_user("ta_owner", "ta")
+    other_id = make_user("ta_other", "ta")
+    db = database.get_db()
+    cursor = db.execute(
+        """INSERT INTO questions
+        (course, week, question, a, b, c, d, correct, explanation, status, author_id)
+        VALUES ('Networks', 1, 'Q?', 'A', 'B', 'C', 'D', 'a', 'Why', 'rejected', ?)""",
+        (owner_id,),
+    )
+    db.commit()
+    question_id = cursor.lastrowid
+    db.close()
+    with client.session_transaction() as session:
+        session.update(user_id=other_id, username="ta_other", role="ta")
+    assert client.get(f"/questions/{question_id}/edit-rejected").status_code == 404
+
+
+def test_quiz_timeout_is_enforced_by_server_not_client_flag(client):
+    import time
+
+    student_id = make_user("late_student", "student")
+    db = database.get_db()
+    question_id = db.execute(
+        """INSERT INTO questions
+        (course, week, question, a, b, c, d, correct, explanation, status, author_id)
+        VALUES ('Networks', 1, 'Q?', 'A', 'B', 'C', 'D', 'a', 'Why', 'published', ?)""",
+        (make_user("quiz_ta", "ta"),),
+    ).lastrowid
+    attempt_id = db.execute(
+        """INSERT INTO quiz_attempts(student_id, course, week, started_at)
+        VALUES (?, 'Networks', 1, ?)""",
+        (student_id, int(time.time()) - 901),
+    ).lastrowid
+    db.execute(
+        "INSERT INTO quiz_attempt_questions(attempt_id, question_id) VALUES (?, ?)",
+        (attempt_id, question_id),
+    )
+    db.commit()
+    db.close()
+    with client.session_transaction() as session:
+        session.update(user_id=student_id, username="late_student", role="student")
+
+    response = client.post(f"/quiz/{attempt_id}", data={"time_expired": "0"})
+    assert response.status_code == 302
+    db = database.get_db()
+    attempt = db.execute(
+        "SELECT completed, score FROM quiz_attempts WHERE id=?", (attempt_id,)
+    ).fetchone()
+    db.close()
+    assert attempt["completed"] == 1
+    assert attempt["score"] == 0
+>>>>>>> b7d4d2eec9f6c24a7d1d7ce7e857cf54e9980fbe

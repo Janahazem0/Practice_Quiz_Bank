@@ -2,6 +2,7 @@
 <h1>My Questions</h1><a class="button" href="{{ url_for('new_question') }}">Create Question</a>
 {% for q in questions %}<section class="panel">
   <h3>{{ q.question }}</h3><p class="muted">{{ q.course }} · Week {{ q.week }} · Status: <b>{{ q.status|title }}</b></p>
-  {% if q.status == 'draft' %}<form method="post" action="{{ url_for('submit_question', qid=q.id) }}"><button>Submit for Review</button></form>{% endif %}
+  {% if q.status == 'draft' %}<form method="post" action="{{ url_for('submit_question', qid=q.id) }}"><button>Submit for Review</button></form>
+  {% elif q.status == 'rejected' %}<p class="muted">Your instructor rejected this question. Edit it and submit it again for review.</p><a class="button" href="{{ url_for('edit_rejected_question', qid=q.id) }}">Edit &amp; Resubmit</a>{% endif %}
 </section>{% else %}<p>No questions created yet.</p>{% endfor %}
 {% endblock %}
