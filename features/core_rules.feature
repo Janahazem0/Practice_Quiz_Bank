@@ -1,28 +1,28 @@
 Feature: Core practice quiz rules
 
-  Scenario: Select ten published questions only
-    Given a bank with ten published questions and two draft questions
-    When I generate a quiz of ten questions
+  Scenario: Select 10 published questions only
+    Given a bank with 10 published questions and 2 draft questions
+    When I generate a quiz of 10 questions
     Then the quiz contains ten questions
     And every selected question is published
 
   Scenario: Generated quiz contains no duplicates
     Given a bank with fifteen published questions
-    When I generate a quiz of ten questions
+    When I generate a quiz of 10 questions
     Then the quiz contains ten questions
     And every selected question is unique
 
   Scenario: Insufficient questions do not create a full quiz
-    Given a bank with four published questions
-    When I generate a quiz of ten questions
+    Given a bank with 4 published questions
+    When I generate a quiz of 10 questions
     Then the quiz contains four questions
 
   Scenario: Calculate a percentage score
-    Given seven correct answers out of ten
+    Given 7 correct answers out of 10
     When I calculate the score
-    Then the score is seventy percent
+    Then the score is 70 percent
 
   Scenario: Zero-question quiz has a safe score
-    Given zero correct answers out of zero
+    Given 0 correct answers out of 0
     When I calculate the score
-    Then the score is zero percent
+    Then the score is 0 percent
