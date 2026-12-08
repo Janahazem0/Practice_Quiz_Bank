@@ -1,4 +1,5 @@
 from functools import wraps
+import os
 from flask import Flask, render_template, request, redirect, url_for, session, flash, abort
 from database import init_db, get_db
 from quiz_logic import choose_questions, calculate_score
@@ -7,7 +8,7 @@ import re
 import time
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = "replace-this-development-key"
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-only-change-me-before-deployment")
 init_db()
 
 def login_required(view):
@@ -320,4 +321,4 @@ def not_found(_error):
     return render_template("error.html", message="The requested page or quiz was not found."), 404
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False)
