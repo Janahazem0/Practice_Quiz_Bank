@@ -64,4 +64,4 @@ python -m pytest -q
 
 ## Project quality and evaluation
 
-See `docs/project/`, `features/practice_quiz.feature`, and `.github/workflows/ci.yml` for the current project documentation, behaviour scenarios, and CI configuration. Check the instructor's evaluation checklist before claiming that a requirement has passed.
+See `docs/project/`, `features/core_rules.feature`, and `.github/workflows/ci.yml` for the current project documentation, behaviour scenarios, and CI configuration. Check the instructor's evaluation checklist before claiming that a requirement has passed.
