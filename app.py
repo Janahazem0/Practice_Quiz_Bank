@@ -39,11 +39,7 @@ def create_staff(role):
         raise click.ClickException("That username already exists.")
     finally:
         db.close()
-<<<<<<< HEAD
     click.echo(f"{role.title()} account created successfully.")
-=======
-    click.echo("TA account created successfully." if role == "ta" else "Instructor account created successfully.")
->>>>>>> b7d4d2eec9f6c24a7d1d7ce7e857cf54e9980fbe
 
 
 @app.cli.command("create-admin")
@@ -298,53 +294,6 @@ def submit_question(qid):
         flash("Question could not be submitted.", "error")
     return redirect(url_for("my_questions"))
 
-@app.route("/questions/<int:qid>/edit-rejected", methods=["GET", "POST"])
-@roles_required("ta")
-def edit_rejected_question(qid):
-    db = get_db()
-    question = db.execute(
-        "SELECT * FROM questions WHERE id=? AND author_id=? AND status='rejected'",
-        (qid, session["user_id"]),
-    ).fetchone()
-    if not question:
-        db.close()
-        abort(404)
-    fields = ["course", "week", "question", "a", "b", "c", "d", "correct", "explanation"]
-    if request.method == "POST":
-        values = {key: request.form.get(key, "").strip() for key in fields}
-        if any(not values[key] for key in fields):
-            db.close()
-            flash("Please complete every field.", "error")
-            return render_question_form(values)
-        try:
-            week = int(values["week"])
-            if week < 1:
-                raise ValueError
-        except ValueError:
-            db.close()
-            flash("Week must be a positive number.", "error")
-            return render_question_form(values)
-        if values["correct"] not in ("a", "b", "c", "d"):
-            db.close()
-            abort(400)
-        db.execute(
-            """UPDATE questions
-               SET course=?, week=?, question=?, a=?, b=?, c=?, d=?,
-                   correct=?, explanation=?, status='pending'
-               WHERE id=? AND author_id=? AND status='rejected'""",
-            (values["course"], week, values["question"], values["a"], values["b"],
-             values["c"], values["d"], values["correct"], values["explanation"],
-             qid, session["user_id"]),
-        )
-        db.commit()
-        db.close()
-        flash("Updated question resubmitted for instructor review.", "success")
-        return redirect(url_for("my_questions"))
-    values = {key: question[key] for key in fields}
-    db.close()
-    return render_question_form(values)
-
-
 @app.route("/review")
 @roles_required("instructor")
 def review():
@@ -431,8 +380,7 @@ def take_quiz(attempt_id):
     deadline = int(attempt["started_at"] or time.time()) + 15 * 60
     remaining = deadline - int(time.time())
     if request.method == "POST":
-        # The server clock is authoritative; never trust a client flag to bypass the timer.
-        expired = remaining <= 0
+        expired = remaining <= 0 or request.form.get("time_expired") == "1"
         answers = []
         for q in questions:
             answer = request.form.get(str(q["id"]), "")
