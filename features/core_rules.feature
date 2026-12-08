@@ -9,7 +9,7 @@ Feature: Core practice quiz rules
   Scenario: Generated quiz contains no duplicates
     Given a bank with 15 published questions
     When I generate a quiz of 10 questions
-    Then the quiz contains ten questions
+    Then the quiz contains 10 questions
     And every selected question is unique
 
   Scenario: Insufficient questions do not create a full quiz
