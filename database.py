@@ -11,6 +11,9 @@ from pathlib import Path
 DB_PATH = Path(os.environ.get("DATABASE_PATH", Path(__file__).with_name("quiz_bank.db")))
 DATABASE_URL = os.environ.get("DATABASE_URL")
 
+if os.environ.get("VERCEL") and not DATABASE_URL:
+    raise RuntimeError("DATABASE_URL is required on Vercel. Connect a PostgreSQL database first.")
+
 
 if DATABASE_URL:
     import psycopg
