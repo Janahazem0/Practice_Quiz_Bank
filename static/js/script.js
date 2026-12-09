@@ -16,6 +16,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const autoSubmit = () => {
     if (quizForm.dataset.submitting === "true") return;
     quizForm.dataset.submitting = "true";
+    document.getElementById("time-expired").value = "1";
     timerValue.textContent = "00:00";
     timerBox.classList.add("urgent");
     quizForm.submit();
