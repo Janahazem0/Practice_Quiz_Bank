@@ -15,7 +15,7 @@ if os.environ.get("VERCEL") and not DATABASE_URL:
     raise RuntimeError("DATABASE_URL is required on Vercel. Connect a PostgreSQL database first.")
 
 
-if DATABASE_URL:
+if DATABASE_URL:  # pragma: no cover - exercised against a live PostgreSQL service
     import psycopg
     from psycopg.rows import dict_row
 
