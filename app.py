@@ -64,7 +64,7 @@ def create_admin():
             (username, generate_password_hash(password),),
         )
         db.commit()
-    except DatabaseIntegrityError:
+    except sqlite3.IntegrityError:
         db.rollback()
         raise click.ClickException("That username already exists.")
     finally:
