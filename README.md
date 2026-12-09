@@ -8,7 +8,7 @@ A Flask + SQLite web application for managing and practising multiple-choice que
 2. **Review and publishing:** Instructors review pending questions, approve or reject them, and publish approved questions.
 3. **Quiz generation and taking:** Students select a course and week. The application selects 10 random published questions, records answers, and enforces a 15-minute timer on the server.
 4. **Results and history:** The application calculates a percentage score, displays answers and explanations, and lists completed quiz attempts.
-5. **Role and account management:** Public sign-up creates student accounts only. The project owner creates the first admin; admins can assign Student, TA, or Instructor roles.
+5. **Role and account management:** Public sign-up lets users choose Student, TA, or Instructor. No admin account is needed for normal project use.
 
 ## Technology
 
