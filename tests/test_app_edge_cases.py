@@ -1,3 +1,4 @@
+
 import database
 import app as app_module
 import pytest
@@ -53,33 +54,104 @@ def test_guest_is_redirected_from_dashboard(client):
     assert response.headers["Location"].endswith("/login")
 
 
-def test_public_signup_ignores_untrusted_role_field(client):
+# Public signup security tests
+
+def test_public_signup_rejects_untrusted_admin_role(client):
     response = client.post("/signup", data={
-        "username": "new_user", "password": "password123",
-        "confirm_password": "password123", "role": "admin",
+        "username": "new_user",
+        "password": "password123",
+        "confirm_password": "password123",
+        "role": "admin",
     })
-    assert response.status_code == 302
+
+    assert response.status_code == 200
+
     db = database.get_db()
     user = db.execute(
         "SELECT role FROM users WHERE username='new_user'"
     ).fetchone()
     db.close()
-    assert user["role"] == "student"
+
+    assert user is None
 
 
-def test_public_signup_cannot_grant_ta_or_instructor_role(client):
+def test_public_signup_rejects_staff_without_invitation_code(
+    client, monkeypatch
+):
+    # Make sure no invitation codes are available for this test.
+    monkeypatch.delenv("TA_INVITE_CODE", raising=False)
+    monkeypatch.delenv("INSTRUCTOR_INVITE_CODE", raising=False)
+
     for requested_role in ("ta", "instructor"):
+        username = f"user_{requested_role}"
+
         response = client.post("/signup", data={
-            "username": f"user_{requested_role}", "password": "password123",
-            "confirm_password": "password123", "role": requested_role,
+            "username": username,
+            "password": "password123",
+            "confirm_password": "password123",
+            "role": requested_role,
         })
-        assert response.status_code == 302
+
+        assert response.status_code == 200
+
         db = database.get_db()
         user = db.execute(
-            "SELECT role FROM users WHERE username=?", (f"user_{requested_role}",)
+            "SELECT role FROM users WHERE username=?",
+            (username,)
         ).fetchone()
         db.close()
-        assert user["role"] == "student"
+
+        assert user is None
+
+
+def test_public_signup_accepts_ta_with_valid_invitation(
+    client, monkeypatch
+):
+    monkeypatch.setenv("TA_INVITE_CODE", "TEST-TA-CODE")
+
+    response = client.post("/signup", data={
+        "username": "new_ta",
+        "password": "password123",
+        "confirm_password": "password123",
+        "role": "ta",
+        "invitation_code": "TEST-TA-CODE",
+    })
+
+    assert response.status_code == 302
+
+    db = database.get_db()
+    user = db.execute(
+        "SELECT role FROM users WHERE username='new_ta'"
+    ).fetchone()
+    db.close()
+
+    assert user is not None
+    assert user["role"] == "ta"
+
+
+def test_public_signup_accepts_instructor_with_valid_invitation(
+    client, monkeypatch
+):
+    monkeypatch.setenv("INSTRUCTOR_INVITE_CODE", "TEST-INS-CODE")
+
+    response = client.post("/signup", data={
+        "username": "new_instructor",
+        "password": "password123",
+        "confirm_password": "password123",
+        "role": "instructor",
+        "invitation_code": "TEST-INS-CODE",
+    })
+
+    assert response.status_code == 302
+
+    db = database.get_db()
+    user = db.execute(
+        "SELECT role FROM users WHERE username='new_instructor'"
+    ).fetchone()
+    db.close()
+
+    assert user is not None
+    assert user["role"] == "instructor"
 
 
 def test_signup_rejects_invalid_username(client):
@@ -252,7 +324,6 @@ def test_database_enforces_foreign_keys(tmp_path, monkeypatch):
             VALUES ('Networks', 1, 'Q?', 'A', 'B', 'C', 'D', 'a', 'Why', 'draft', 999)"""
         )
     db.close()
-
 
 
 def test_project_owner_can_create_staff_accounts_with_cli(client):
