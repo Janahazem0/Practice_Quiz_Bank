@@ -16,7 +16,13 @@
    <label>Username<input name="username" value="{{ username|default('') }}" autocomplete="username" placeholder="3–24 letters, numbers or _" required minlength="3" maxlength="24"></label>
    <label>Password<input name="password" type="password" autocomplete="new-password" placeholder="At least 6 characters" required minlength="6"></label>
    <label>Confirm password<input name="confirm_password" type="password" autocomplete="new-password" placeholder="Enter your password again" required minlength="6"></label>
-   <p class="muted">New accounts are registered as students. TA and instructor access is assigned by the project owner.</p>
+   <label>Account type
+    <select name="role" required>
+     <option value="student" {% if selected_role|default('student') == 'student' %}selected{% endif %}>Student</option>
+     <option value="ta" {% if selected_role == 'ta' %}selected{% endif %}>TA</option>
+     <option value="instructor" {% if selected_role == 'instructor' %}selected{% endif %}>Instructor</option>
+    </select>
+   </label>
    <button type="submit" class="login-submit">Create my account <span>→</span></button>
   </form>
   <p class="signup-prompt">Already registered? <a href="{{ url_for('login') }}">Sign in</a></p>
