@@ -1,6 +1,7 @@
 {% extends "base.html" %}{% block content %}
 <div class="quiz-heading"><div><h1>Practice Quiz</h1><p class="muted">Answer all 10 questions before the timer runs out.</p></div><div class="quiz-timer" id="quiz-timer" role="timer" aria-live="off"><span>TIME REMAINING</span><strong id="timer-value">15:00</strong></div></div>
 <form method="post" id="quiz-form" data-remaining="{{ remaining }}">
+<input type="hidden" name="time_expired" id="time-expired" value="0">
 {% for q in questions %}<section class="panel"><h3>{{ loop.index }}. {{ q.question }}</h3>
 {% for key in ['a','b','c','d'] %}<label class="choice"><input type="radio" name="{{ q.id }}" value="{{ key }}" required> {{ key|upper }}. {{ q[key] }}</label>{% endfor %}
 </section>{% endfor %}<button type="submit">Submit Quiz</button></form>
