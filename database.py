@@ -2,7 +2,7 @@ import os
 import sqlite3
 from pathlib import Path
 
-DB_PATH = Path(os.environ.get("DATABASE_PATH", Path(__file__).with_name("quiz_bank.db")))
+DB_PATH = Path(os.environ.get("DATABASE_PATH", "/tmp/quiz_bank.db" if os.environ.get("VERCEL") else Path(__file__).with_name("quiz_bank.db")))
 
 
 def get_db():
