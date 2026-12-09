@@ -1,6 +1,6 @@
 # Practice Question Bank
 
-A Flask web application for managing and practising multiple-choice questions. It supports local SQLite development and hosted PostgreSQL deployments (including Vercel + Neon).
+A Flask + SQLite web application for managing and practising multiple-choice questions.
 
 ## Features
 
@@ -14,8 +14,7 @@ A Flask web application for managing and practising multiple-choice questions. I
 
 - Python 3.11+
 - Flask
-- SQLite for local development and automated tests
-- PostgreSQL for hosted deployments
+- SQLite
 - HTML templates, CSS, and JavaScript
 - pytest
 
@@ -38,30 +37,15 @@ A Flask web application for managing and practising multiple-choice questions. I
 
 The local SQLite database is created as `quiz_bank.db`.
 
-## Deploy on Vercel with PostgreSQL
+## Deploy on Vercel
 
-Vercel supports Flask directly and detects the top-level `app` object in `app.py`; a custom Gunicorn start command or static-site configuration is not needed.
+Vercel supports Flask directly and detects the top-level `app` object in `app.py`.
 
-1. Push or merge the `vercel-postgres-deploy` branch to the branch you want Vercel to deploy.
-2. In Vercel, import this GitHub repository as a **Python/Flask project**.
-3. In the Vercel Marketplace, add the **Neon Postgres** integration and connect its database to this Vercel project. The integration supplies `DATABASE_URL`.
-4. In Vercel → Project → Settings → Environment Variables, add:
-   - `SECRET_KEY`: a long, random secret value (do not commit it to GitHub).
-   - Ensure `DATABASE_URL` is present for Production and Preview environments after connecting Neon.
-5. Redeploy. The app creates its PostgreSQL tables automatically on startup.
-6. Open the deployment URL and create the first admin against the hosted database. One safe way is to pull the Vercel environment variables locally (`vercel env pull .env.local`), load that file into the shell, then run:
+1. Push this repository to GitHub and connect it to Vercel as a Python/Flask project.
+2. Set a `SECRET_KEY` environment variable in Vercel (recommended), then redeploy.
+3. The app creates its SQLite database under `/tmp` on Vercel so the serverless function can write to it.
 
-   ```bash
-   flask --app app create-admin
-   ```
-
-   Run this command only from a trusted machine. It prompts for the admin username and password. To provision staff accounts later, use `flask --app app create-staff --role ta` or `flask --app app create-staff --role instructor` against the same `DATABASE_URL`.
-
-**Important:** Vercel's local filesystem is not a persistent database. The hosted app uses PostgreSQL whenever `DATABASE_URL` is set. Do not rely on the local SQLite file for deployed user accounts, questions, or quiz results.
-
-### Existing local data
-
-The deployment creates a new PostgreSQL database; it does not automatically copy records from a developer's local `quiz_bank.db`. If you need to preserve local users/questions/attempts, export and import that data separately before using the hosted site.
+**Important limitation:** Vercel's `/tmp` storage is temporary and may be cleared or isolated between serverless instances. This SQLite-only deployment is suitable for a short demo, but accounts, questions, and quiz results are not guaranteed to persist. For permanent shared data, a persistent database is required.
 
 ## Run tests
 
@@ -74,7 +58,7 @@ The test suite continues to use isolated SQLite databases so it can run in GitHu
 ## Project structure
 
 - `app.py` — Flask routes, authentication, role checks, and application workflows.
-- `database.py` — SQLite/PostgreSQL connection and schema initialization.
+- `database.py` — SQLite connection and schema initialization.
 - `quiz_logic.py` — random question selection and score calculation.
 - `templates/` — HTML pages.
 - `static/` — CSS, JavaScript, and image assets.
