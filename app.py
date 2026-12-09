@@ -10,6 +10,8 @@ import time
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-only-change-me-before-deployment")
+if os.environ.get("VERCEL") and not os.environ.get("SECRET_KEY"):
+    raise RuntimeError("SECRET_KEY must be set in Vercel Environment Variables.")
 init_db()
 
 
@@ -62,7 +64,7 @@ def create_admin():
             (username, generate_password_hash(password),),
         )
         db.commit()
-    except sqlite3.IntegrityError:
+    except DatabaseIntegrityError:
         db.rollback()
         raise click.ClickException("That username already exists.")
     finally:
