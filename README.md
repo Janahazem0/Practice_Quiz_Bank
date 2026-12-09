@@ -77,3 +77,4 @@ The test suite continues to use isolated SQLite databases so it can run in GitHu
 - A quiz requires at least 10 published questions for the selected course and week.
 - Each generated quiz contains 10 unique randomly selected questions.
 - Quiz attempts are timed for 15 minutes; the server enforces the deadline.
+# practice_quizbank
