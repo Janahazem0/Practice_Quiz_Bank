@@ -141,26 +141,30 @@ def login():
     return render_template("login.html")
 
 
+
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
     if request.method == "POST":
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
         confirm_password = request.form.get("confirm_password", "")
-        role = request.form.get("role", "student").strip().lower()
 
-        if role not in ("student", "ta", "instructor"):
-            flash("Please select Student, TA, or Instructor.", "error")
-            return render_template("signup.html", username=username, selected_role="student")
+        # Public registration always creates a Student account.
+        # Any role sent through the form is ignored.
+        role = "student"
+
         if not re.fullmatch(r"[A-Za-z0-9_]{3,24}", username):
             flash("Username must be 3–24 characters and contain only letters, numbers or underscores.", "error")
-            return render_template("signup.html", username=username, selected_role=role)
+            return render_template("signup.html", username=username, selected_role="student")
+
         if len(password) < 6:
             flash("Password must be at least 6 characters.", "error")
-            return render_template("signup.html", username=username, selected_role=role)
+            return render_template("signup.html", username=username, selected_role="student")
+
         if password != confirm_password:
             flash("The passwords do not match.", "error")
-            return render_template("signup.html", username=username, selected_role=role)
+            return render_template("signup.html", username=username, selected_role="student")
+
         db = get_db()
         try:
             db.execute(
@@ -175,11 +179,13 @@ def signup():
             else:
                 flash("Could not create your account. Please try again.", "error")
             db.close()
-            return render_template("signup.html", username=username, selected_role=role)
+            return render_template("signup.html", username=username, selected_role="student")
+
         db.close()
         flash("Your account was created. You can now sign in.", "success")
         return redirect(url_for("login"))
-    return render_template("signup.html", username="", selected_role="")
+
+    return render_template("signup.html", username="", selected_role="student")
 
 
 @app.route("/logout")
