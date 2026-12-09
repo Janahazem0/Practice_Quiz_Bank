@@ -40,7 +40,8 @@ def create_staff(role):
         raise click.ClickException("That username already exists.")
     finally:
         db.close()
-    click.echo(f"{role.title()} account created successfully.")
+    display_role = "TA" if role == "ta" else role.title()
+    click.echo(f"{display_role} account created successfully.")
 
 
 @app.cli.command("create-admin")
