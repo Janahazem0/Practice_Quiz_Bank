@@ -8,6 +8,11 @@ from quiz_logic import choose_questions, calculate_score
 from werkzeug.security import generate_password_hash, check_password_hash
 import re
 import time
+import hmac
+from dotenv import load_dotenv
+load_dotenv()
+print("TA CODE LOADED:", repr(os.environ.get("TA_INVITE_CODE")))
+print("INSTRUCTOR CODE LOADED:", repr(os.environ.get("INSTRUCTOR_INVITE_CODE")))
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-only-change-me-before-deployment")
@@ -142,6 +147,7 @@ def login():
 
 
 
+
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
     if request.method == "POST":
@@ -149,21 +155,37 @@ def signup():
         password = request.form.get("password", "")
         confirm_password = request.form.get("confirm_password", "")
 
-        # Public registration always creates a Student account.
-        # Any role sent through the form is ignored.
-        role = "student"
+        role = request.form.get("role", "student").strip().lower()
+        invitation_code = request.form.get("invitation_code", "").strip()
+
+        if role not in ["student", "ta", "instructor"]:
+            flash("Invalid account type.", "error")
+            return render_template("signup.html", username=username, selected_role="student")
 
         if not re.fullmatch(r"[A-Za-z0-9_]{3,24}", username):
             flash("Username must be 3–24 characters and contain only letters, numbers or underscores.", "error")
-            return render_template("signup.html", username=username, selected_role="student")
+            return render_template("signup.html", username=username, selected_role=role)
 
         if len(password) < 6:
             flash("Password must be at least 6 characters.", "error")
-            return render_template("signup.html", username=username, selected_role="student")
+            return render_template("signup.html", username=username, selected_role=role)
 
         if password != confirm_password:
             flash("The passwords do not match.", "error")
-            return render_template("signup.html", username=username, selected_role="student")
+            return render_template("signup.html", username=username, selected_role=role)
+
+        # Verify invitation code for staff accounts.
+        if role == "ta":
+            expected_code = os.environ.get("TA_INVITE_CODE", "")
+        elif role == "instructor":
+            expected_code = os.environ.get("INSTRUCTOR_INVITE_CODE", "")
+        else:
+            expected_code = ""
+
+        if role in ["ta", "instructor"]:
+            if not expected_code or not hmac.compare_digest(invitation_code, expected_code):
+                flash("Invalid invitation code.", "error")
+                return render_template("signup.html", username=username, selected_role=role)
 
         db = get_db()
         try:
@@ -179,7 +201,7 @@ def signup():
             else:
                 flash("Could not create your account. Please try again.", "error")
             db.close()
-            return render_template("signup.html", username=username, selected_role="student")
+            return render_template("signup.html", username=username, selected_role=role)
 
         db.close()
         flash("Your account was created. You can now sign in.", "success")
