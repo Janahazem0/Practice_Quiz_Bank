@@ -2,8 +2,7 @@ from functools import wraps
 import os
 from flask import Flask, render_template, request, redirect, url_for, session, flash, abort
 import click
-import sqlite3
-from database import init_db, get_db
+from database import DatabaseIntegrityError, init_db, get_db
 from quiz_logic import choose_questions, calculate_score
 from werkzeug.security import generate_password_hash, check_password_hash
 import re
@@ -11,6 +10,8 @@ import time
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-only-change-me-before-deployment")
+if os.environ.get("VERCEL") and not os.environ.get("SECRET_KEY"):
+    raise RuntimeError("SECRET_KEY must be set in Vercel Environment Variables.")
 init_db()
 
 
@@ -34,12 +35,13 @@ def create_staff(role):
             (username, generate_password_hash(password), role),
         )
         db.commit()
-    except sqlite3.IntegrityError:
+    except DatabaseIntegrityError:
         db.rollback()
         raise click.ClickException("That username already exists.")
     finally:
         db.close()
-    click.echo(f"{role.title()} account created successfully.")
+    display_role = "TA" if role == "ta" else role.title()
+    click.echo(f"{display_role} account created successfully.")
 
 
 @app.cli.command("create-admin")
@@ -63,7 +65,7 @@ def create_admin():
             (username, generate_password_hash(password),),
         )
         db.commit()
-    except sqlite3.IntegrityError:
+    except DatabaseIntegrityError:
         db.rollback()
         raise click.ClickException("That username already exists.")
     finally:
@@ -168,7 +170,7 @@ def signup():
             db.commit()
         except Exception as error:
             db.rollback()
-            if "UNIQUE constraint failed" in str(error):
+            if isinstance(error, DatabaseIntegrityError):
                 flash("This username is already taken. Choose another one.", "error")
             else:
                 flash("Could not create your account. Please try again.", "error")
@@ -223,7 +225,7 @@ def manage_users():
         db.close()
         return redirect(url_for("manage_users"))
     users = db.execute(
-        "SELECT id, username, role FROM users ORDER BY username COLLATE NOCASE"
+        "SELECT id, username, role FROM users ORDER BY lower(username)"
     ).fetchall()
     db.close()
     return render_template("manage_users.html", users=users)
@@ -355,9 +357,9 @@ def start_quiz():
             flash(f"There are only {len(selected)} published questions. You need at least 10.", "error")
             return render_template("start_quiz.html")
         cursor = db.execute(
-            "INSERT INTO quiz_attempts(student_id, course, week, started_at) VALUES (?, ?, ?, ?)",
+            "INSERT INTO quiz_attempts(student_id, course, week, started_at) VALUES (?, ?, ?, ?) RETURNING id",
             (session["user_id"], course, week, int(time.time())))
-        attempt_id = cursor.lastrowid
+        attempt_id = cursor.fetchone()["id"]
         db.executemany(
             "INSERT INTO quiz_attempt_questions(attempt_id, question_id) VALUES (?, ?)",
             [(attempt_id, q["id"]) for q in selected])
